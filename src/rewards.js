@@ -19,6 +19,10 @@ export const scoreNeeded = (ch) => ch.rewardScore ?? REWARDS.score;
 export const videoFor = (ch) => ch.rewardVideo || `${REWARDS.dir}/${ch.id}.mp4`;
 export const isUnlocked = (ch) => !!unlocked[ch.id];
 
+// Grand finale: every character's video unlocked.
+export const unlockedCount = (chars) => chars.filter(isUnlocked).length;
+export const finaleUnlocked = (chars) => !!REWARDS.finale && chars.length > 0 && chars.every(isUnlocked);
+
 // Returns true only the first time this character is unlocked.
 export function unlock(ch) {
   if (unlocked[ch.id]) return false;
@@ -59,12 +63,20 @@ function comingSoon() {
 }
 
 export function play(ch) {
+  playVideo(videoFor(ch), `🎬 ${ch.name}'s bonus video`);
+}
+
+export function playFinale() {
+  playVideo(REWARDS.finale.video, `🏆 ${REWARDS.finale.title}`);
+}
+
+function playVideo(src, label) {
   if (!overlay) build();
-  title.textContent = `🎬 ${ch.name}'s bonus video`;
+  title.textContent = label;
   msg.style.display = 'none';
   video.style.display = 'block';
   overlay.classList.add('open');
-  video.src = videoFor(ch);
+  video.src = src;
   video.currentTime = 0;
   const p = video.play();
   if (p && p.catch) p.catch(err => { if (err && err.name !== 'AbortError' && err.name !== 'NotAllowedError') comingSoon(); });

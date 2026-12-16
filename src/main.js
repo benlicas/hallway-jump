@@ -114,6 +114,7 @@ const BTN_CHARS = { x: SIDE.x + 30, y: 356, w: SIDE.w - 60, h: 42 };
 const BTN_BONUS = { x: SIDE.x + 30, y: 410, w: SIDE.w - 60, h: 42 };
 // 🎬 badge in the top-right corner of each character card
 const badgeOf = (c) => ({ x: c.x + c.w - 54, y: c.y + 10, w: 44, h: 36 });
+const BTN_FINALE = { x: W / 2 - 180, y: 462, w: 360, h: 46 };
 const INIT_X = [SIDE.cx - 80, SIDE.cx, SIDE.cx + 80];
 const BTN_UP = INIT_X.map(x => ({ x: x - 33, y: 150, w: 66, h: 52 }));
 const BTN_DOWN = INIT_X.map(x => ({ x: x - 33, y: 292, w: 66, h: 52 }));
@@ -145,6 +146,7 @@ function onTap(p) {
       G.screen = 'select';
       return;
     case 'select': {
+      if (rewards.finaleUnlocked(CHARACTERS) && inside(p, BTN_FINALE)) { sfx.tap(); rewards.playFinale(); return; }
       const card = CARDS.find(c => inside(p, c));
       if (!card) return;
       sfx.tap();
@@ -205,7 +207,7 @@ function update(dt) {
   G.t += dt;
   G.clock += dt;
   photobomb.update(dt);
-  if (G.toast) { G.toast.t += dt; if (G.toast.t > 3.2) G.toast = null; }
+  if (G.toast) { G.toast.t += dt; if (G.toast.t > 3.2) { G.toast = G.toastNext || null; G.toastNext = null; } }
   if (G.shake > 0) G.shake = Math.max(0, G.shake - dt);
   if (G.screen !== 'play') return;
 
@@ -257,6 +259,7 @@ function land(outcome) {
     G.score += G.lastPoints;
     if (G.score >= rewards.scoreNeeded(G.char) && rewards.unlock(G.char)) {
       G.toast = { text: `🎬 ${G.char.name.toUpperCase()}'S BONUS VIDEO UNLOCKED!`, t: 0 };
+      if (rewards.finaleUnlocked(CHARACTERS)) G.toastNext = { text: '🏆 ALL BONUS VIDEOS UNLOCKED! FINAL VIDEO READY!', t: 0 };
       sfx.highScore();
     }
     G.outcome = 'clear';
@@ -355,8 +358,19 @@ function renderSelect() {
       text(ctx, `🔒 ${rewards.scoreNeeded(c.ch)}`, b.x + b.w - 2, b.y + b.h / 2, { size: 14, color: 'rgba(255,255,255,0.55)', align: 'right', weight: '800' });
     }
   }
-  if (CARDS.some(c => rewards.isUnlocked(c.ch))) {
-    text(ctx, 'Tap 🎬 to watch a bonus video', W / 2, 478, { size: 16, color: '#ffe066', stroke: '#1a1a3a', strokeW: 5, weight: '800' });
+  // Grand finale: locked message with progress, or the button to watch it.
+  if (rewards.finaleUnlocked(CHARACTERS)) {
+    const glow = 0.5 + 0.5 * Math.sin(G.clock * 4);
+    ctx.save();
+    ctx.shadowColor = `rgba(255,204,0,${0.4 + 0.5 * glow})`;
+    ctx.shadowBlur = 18;
+    button(ctx, BTN_FINALE, '🏆 WATCH THE FINAL VIDEO', { color: '#ffcc00', size: 22 });
+    ctx.restore();
+  } else {
+    const n = rewards.unlockedCount(CHARACTERS);
+    if (n > 0) text(ctx, 'Tap 🎬 to watch a bonus video', W / 2, 468, { size: 15, color: '#ffe066', stroke: '#1a1a3a', strokeW: 5, weight: '800' });
+    text(ctx, `🔒 Unlock all ${CHARACTERS.length} bonus videos to see the FINAL video  (${n}/${CHARACTERS.length})`, W / 2, n > 0 ? 494 : 480,
+      { size: 16, color: '#ffffff', stroke: '#1a1a3a', strokeW: 5, weight: '800' });
   }
 }
 

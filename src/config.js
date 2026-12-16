@@ -79,6 +79,8 @@ export const PHOTOBOMB = {
 export const REWARDS = {
   score: 500,
   dir: 'assets/rewards',
+  // Grand finale: unlocks once EVERY character's bonus video is unlocked.
+  finale: { video: 'assets/rewards/finale.mp4', title: 'THE FINAL VIDEO' },
 };
 
 // Bob's two sprites. dx = horizontal offset from MAN.start; w/h = drawn size.
